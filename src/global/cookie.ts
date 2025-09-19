@@ -1,31 +1,38 @@
-import { getExtensionPath } from "./globa-var";
-import * as path from "path"
-import * as FileCookieStore from "tough-cookie-filestore";
-import { CookieJar, Store } from "tough-cookie";
-import { writeFileSync } from "fs";
+import { Cookie } from "tough-cookie";
 
-var store: Store;
-var cookieJar: CookieJar;
+const COOKIE = {
+    raw: "",
+    parsed: {},
+};
 
-export function getCookieStore() {
-    loadCookie()
-    return store
-}
-
-export function clearCookieStore() {
-    writeFileSync(path.join(getExtensionPath(), './cookie.json'), '');
-}
-
-export function getCookieJar() {
-    loadCookie()
-    return cookieJar
-}
-
-function loadCookie() {
-    if (!store) {
-        store = new FileCookieStore(path.join(getExtensionPath(), './cookie.json'));    
+export function getCookie( key?: string ) {
+    if ( key ) {
+        return COOKIE.parsed[key];
     }
-    if (!cookieJar) {
-        cookieJar = new CookieJar(store);
+
+    return COOKIE.raw;
+}
+
+export function setCookie( cookie: string ) {
+    COOKIE.raw = cookie;
+    const cookies = cookie.split( ";" ).map( str => {
+        return Cookie.parse( str );
+    } );
+    for ( const { key, value } of cookies ) {
+        COOKIE.parsed[key] = value;
+    }
+}
+
+export function removeCookie( key?: string ) {
+    if ( key ) {
+        delete COOKIE.parsed[key];
+        let cookie = "";
+        for ( const key in COOKIE.parsed ) {
+            cookie += `${key}=${COOKIE.parsed[key]};`;
+        }
+        COOKIE.raw = cookie;
+    } else {
+        COOKIE.raw = "";
+        COOKIE.parsed = {};
     }
 }

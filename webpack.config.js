@@ -3,13 +3,14 @@
 'use strict';
 
 const path = require('path');
+const nodeExternals = require('webpack-node-externals');
 
 /**@type {import('webpack').Configuration}*/
 const config = {
   target: 'node', // vscode extensions run in a Node.js-context 📖 -> https://webpack.js.org/configuration/node/
 
   entry: './src/extension.ts', // the entry point of this extension, 📖 -> https://webpack.js.org/configuration/entry-context/
-  output:  { 
+  output:  {
 
 
     // the bundle is stored in the 'dist' folder (check package.json), 📖 -> https://webpack.js.org/configuration/output/
@@ -19,9 +20,11 @@ const config = {
     devtoolModuleFilenameTemplate: '../[resource-path]'
   },
   devtool: 'source-map',
-  externals: [{
-    vscode: 'commonjs vscode', // the vscode-module is created on-the-fly and must be excluded. Add other modules that cannot be webpack'ed, 📖 -> https://webpack.js.org/configuration/externals/
-  },
+  externals: [
+    nodeExternals(),
+    {
+      vscode: 'commonjs vscode', // the vscode-module is created on-the-fly and must be excluded. Add other modules that cannot be webpack'ed, 📖 -> https://webpack.js.org/configuration/externals/
+    },
   // {
   //   'uglify-js': 'uglify-js'
 
@@ -51,6 +54,5 @@ const config = {
       }
     ]
   }
-  
 };
 module.exports = config;

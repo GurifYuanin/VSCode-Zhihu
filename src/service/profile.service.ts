@@ -1,29 +1,29 @@
 import * as vscode from "vscode";
 import { SelfProfileAPI, ColumnAPI } from "../const/URL";
 import { IProfile } from "../model/target/target";
-import { HttpService, sendRequest } from "./http.service";
-import { AccountService } from "./account.service";
+import { sendRequest } from "./http.service";
 import { IColumn } from "../model/publish/column.model";
 
 export class ProfileService {
     public profile: IProfile;
 
-    constructor(protected accountService: AccountService) {}
-
     public async fetchProfile() {
-        if (await this.accountService.isAuthenticated()) {
-            this.profile = await sendRequest({
+        if ( !this.profile ) {
+            const profile = await sendRequest( {
                 uri: SelfProfileAPI,
                 json: true,
                 isGzip: false,
-            });
-        } else {
-            this.profile = undefined;
+            } );
+            // 未登录 401
+            if ( profile?.error ) {
+                return;
+            }
+            this.profile = profile;
         }
     }
 
     get name(): string {
-        // this.fetchProfile();
+        // This.fetchProfile();
         return this.profile ? this.profile.name : undefined;
     }
 
@@ -36,18 +36,21 @@ export class ProfileService {
     }
 
     async getColumns(): Promise<IColumn[]> {
-        if (this.profile) {
-            return sendRequest({
-                uri: ColumnAPI(this.profile.url_token),
+        if ( this.profile ) {
+            return sendRequest( {
+                uri: ColumnAPI( this.profile.url_token ),
                 json: true,
                 gzip: true,
                 method: "get",
-            }).then((resp) => {
-                return resp.data.map((element) => element.column);
-            });
+            } ).then( resp => {
+                return resp.data.map( element => {
+                    return element.column;
+                } );
+            } );
         } else {
-            vscode.window.showWarningMessage("请先登录！");
-            return Promise.resolve(null);
+            vscode.window.showWarningMessage( "请先登录！" );
+
+            return Promise.resolve( null );
         }
     }
 }
